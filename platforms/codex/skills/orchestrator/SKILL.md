@@ -16,12 +16,12 @@ Use this workflow when the user invokes `/orchestrator`, selects `$orchestrator`
 ## Commands
 - **Optional Read-Only Multi-Model Consult**:
   ```bash
-  R="$HOME/.agents/skills/orchestrator/moa_runner.py"
+  R="$HOME/.codex/skills/orchestrator/moa_runner.py"
   python3 "$R" --platform codex --raw --models agy,grok -- '<architecture question>'
   ```
 - **Concurrent Wave Dispatch, Verification & Apply**:
   ```bash
-  W="$HOME/.agents/skills/orchestrator/agy_worker.py"
+  W="$HOME/.codex/skills/orchestrator/agy_worker.py"
   python3 "$W" run --repo '<git-root>' --brief '/tmp/orch-<wave>-<slug>-brief.md' \
     --model '<chosen-model>' --platform codex \
     --coordinator-model '<actual-model-or-current>' --name '<slug>'

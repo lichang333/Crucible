@@ -81,7 +81,7 @@ class InstallTests(unittest.TestCase):
             (shared / ".env").chmod(0o600)
         (shared / "runs").mkdir()
         (shared / "runs/history.json").write_text('{"old": true}\n')
-        directory = (".agents" if platform == "codex"
+        directory = (".codex" if platform == "codex"
                      else ".claude" if platform == "claude"
                      else ".config/opencode" if platform == "opencode"
                      else ".cursor" if platform == "cursor"
@@ -90,7 +90,7 @@ class InstallTests(unittest.TestCase):
         return shared
 
     def assert_installed(self, platform):
-        directory = (".agents" if platform == "codex"
+        directory = (".codex" if platform == "codex"
                      else ".claude" if platform == "claude"
                      else ".config/opencode" if platform == "opencode"
                      else ".cursor" if platform == "cursor"
@@ -168,6 +168,7 @@ class InstallTests(unittest.TestCase):
     def test_claude_only_does_not_install_others(self):
         self.invoke("--platform", "claude")
         self.assert_installed("claude")
+        self.assertFalse((self.user_home / ".codex").exists())
         self.assertFalse((self.user_home / ".agents").exists())
         self.assertFalse((self.user_home / ".gemini/config/skills").exists())
         self.assertFalse((self.user_home / ".gemini/config/rules").exists())
@@ -179,6 +180,7 @@ class InstallTests(unittest.TestCase):
     def test_gemini_only_does_not_install_others(self):
         self.invoke("--platform", "gemini")
         self.assert_installed("gemini")
+        self.assertFalse((self.user_home / ".codex").exists())
         self.assertFalse((self.user_home / ".agents").exists())
         self.assertFalse((self.user_home / ".claude").exists())
         self.assertFalse((self.user_home / ".config/opencode/skills").exists())
@@ -189,6 +191,7 @@ class InstallTests(unittest.TestCase):
     def test_agy_alias_installs_gemini(self):
         self.invoke("--platform", "agy")
         self.assert_installed("gemini")
+        self.assertFalse((self.user_home / ".codex").exists())
         self.assertFalse((self.user_home / ".agents").exists())
         self.assertFalse((self.user_home / ".claude").exists())
         self.assertFalse((self.user_home / ".config/opencode/skills").exists())
@@ -199,6 +202,7 @@ class InstallTests(unittest.TestCase):
     def test_opencode_only_installs_moa_auto_and_swarm(self):
         self.invoke("--platform", "opencode")
         self.assert_installed("opencode")
+        self.assertFalse((self.user_home / ".codex").exists())
         self.assertFalse((self.user_home / ".agents").exists())
         self.assertFalse((self.user_home / ".claude").exists())
         self.assertFalse((self.user_home / ".gemini/config/skills").exists())
@@ -209,6 +213,7 @@ class InstallTests(unittest.TestCase):
     def test_cursor_only_installs_moa_auto_swarm_agent_and_rule(self):
         self.invoke("--platform", "cursor")
         self.assert_installed("cursor")
+        self.assertFalse((self.user_home / ".codex").exists())
         self.assertFalse((self.user_home / ".agents").exists())
         self.assertFalse((self.user_home / ".claude").exists())
         self.assertFalse((self.user_home / ".gemini/config/skills").exists())
@@ -217,21 +222,23 @@ class InstallTests(unittest.TestCase):
         self.assertIn(HOOK_KEY, self.hooks())
 
     def test_legacy_shared_install_is_migrated_with_backups(self):
-        self.link(".agents/skills/moa", self.repo / "skills/moa")
+        legacy = self.link(".agents/skills/moa", self.repo / "skills/moa")
         self.link(".claude/skills/auto", self.repo / "skills/auto")
         self.link(".claude/skills/moa", "../../.agents/skills/moa")
         self.invoke()
         self.assert_installed("codex")
         self.assert_installed("claude")
         self.assert_installed("gemini")
+        self.assertFalse(os.path.lexists(legacy))
         self.assertEqual(len(self.backups()), 3)
         self.assertTrue(all(path.is_symlink() for path in self.backups()))
 
     def test_codex_only_detaches_recognized_legacy_claude_chain(self):
-        self.link(".agents/skills/moa", self.repo / "skills/moa")
+        legacy = self.link(".agents/skills/moa", self.repo / "skills/moa")
         path = self.link(".claude/skills/moa", "../../.agents/skills/moa")
         result = self.invoke("--platform", "codex")
         self.assert_installed("codex")
+        self.assertFalse(os.path.lexists(legacy))
         self.assertEqual(path.resolve(), self.repo / "platforms/claude/skills/moa")
         self.assertFalse((self.user_home / ".claude/skills/auto").exists())
         self.assertIn("migration:", result.stdout)
@@ -286,7 +293,7 @@ class InstallTests(unittest.TestCase):
         entry = self.root / "old entry"
         entry.mkdir()
         (entry / "moa_runner.py").symlink_to(previous / "moa_runner.py")
-        installed = self.user_home / ".agents/skills/moa"
+        installed = self.user_home / ".codex/skills/moa"
         installed.unlink()
         installed.symlink_to(entry, target_is_directory=True)
         self.invoke("--platform", "codex")
@@ -311,15 +318,15 @@ class InstallTests(unittest.TestCase):
         self.assertNotIn("would copy existing API configuration", result.stdout)
 
     def test_conflicts_and_dangling_links_are_preserved(self):
-        self.write(".agents/skills/moa/custom.txt", "existing skill", home=True)
-        self.link(".agents/skills/auto", self.root / "missing")
+        self.write(".codex/skills/moa/custom.txt", "existing skill", home=True)
+        self.link(".codex/skills/auto", self.root / "missing")
         self.write(".claude/skills/moa", "existing file", home=True)
         self.invoke()
         saved = {path.name: path for path in self.backups()}
-        self.assertEqual((saved[".agents_skills_moa"] / "custom.txt").read_text(),
+        self.assertEqual((saved[".codex_skills_moa"] / "custom.txt").read_text(),
                          "existing skill")
-        self.assertTrue(saved[".agents_skills_auto"].is_symlink())
-        self.assertEqual(os.readlink(saved[".agents_skills_auto"]), str(self.root / "missing"))
+        self.assertTrue(saved[".codex_skills_auto"].is_symlink())
+        self.assertEqual(os.readlink(saved[".codex_skills_auto"]), str(self.root / "missing"))
         self.assertEqual(saved[".claude_skills_moa"].read_text(), "existing file")
         self.assert_installed("codex")
         self.assert_installed("claude")
@@ -356,7 +363,7 @@ class InstallTests(unittest.TestCase):
         self.assertIn("would create skills/moa/.env", result.stdout)
 
     def test_dry_run_preserves_conflicts_and_never_opens_existing_env(self):
-        self.write(".agents/skills/moa/custom.txt", "keep me", home=True)
+        self.write(".codex/skills/moa/custom.txt", "keep me", home=True)
         self.write(".gemini/config/hooks.json", "{}", home=True)
         # A FIFO hangs any accidental read; the installer must only check existence.
         env_path = self.repo / "skills/moa/.env"
@@ -462,6 +469,47 @@ class InstallTests(unittest.TestCase):
 
         self.assert_installed("gemini")
         self.assertEqual(legacy.readlink(), custom.parent)
+
+    def test_codex_legacy_agents_links_are_migrated_to_codex_home(self):
+        legacy_links = [
+            self.link(f".agents/skills/{skill}", self.repo / "platforms/codex/skills" / skill)
+            for skill in ("moa", "auto", "swarm", "orchestrator")
+        ]
+        before = self.snapshot()
+        result = self.invoke("--platform", "codex", "--dry-run")
+        self.assertIn("would remove legacy skill link", result.stdout)
+        self.assertEqual(before, self.snapshot())
+
+        self.invoke("--platform", "codex")
+        self.assert_installed("codex")
+        for legacy in legacy_links:
+            self.assertFalse(os.path.lexists(legacy))
+        saved = {path.name: path for path in self.backups()}
+        for skill in ("moa", "auto", "swarm", "orchestrator"):
+            self.assertEqual(saved[f".agents_skills_{skill}"].readlink(),
+                             self.repo / "platforms/codex/skills" / skill)
+
+    def test_codex_migration_preserves_unrelated_agents_skills(self):
+        custom = self.write("custom/swarm/SKILL.md", "custom swarm", home=True)
+        unrelated = self.link(".agents/skills/swarm", custom.parent)
+
+        self.invoke("--platform", "codex")
+
+        self.assert_installed("codex")
+        self.assertEqual(unrelated.readlink(), custom.parent)
+
+    def test_old_config_migration_falls_back_to_legacy_agents_skills(self):
+        previous = self.root / "old checkout/skills/moa"
+        previous.mkdir(parents=True)
+        (previous / "moa_runner.py").write_text("# Previous shared runner\n")
+        (previous / ".env").write_text("TEST_API_KEY=legacy-agents\n")
+        self.link(".agents/skills/moa", previous)
+
+        self.invoke("--platform", "codex")
+
+        self.assert_installed("codex")
+        self.assertEqual((self.repo / "skills/moa/.env").read_bytes(),
+                         (previous / ".env").read_bytes())
 
 
 if __name__ == "__main__":

@@ -62,7 +62,7 @@ is not an automatic fallback. If none of these decision makers is available,
 retain the work and report it.
 
 ```bash
-W="$HOME/.agents/skills/auto/agy_worker.py"
+W="$HOME/.codex/skills/auto/agy_worker.py"
 python3 "$W" run --repo "$PWD" --brief '<brief.md>' --model '<agy-model>' \
   --platform codex --coordinator-model '<actual-model-or-current>' \
   --task-id '<task-id>' --name '<slug>'

@@ -22,7 +22,7 @@ external provider settings from the common profile.
 - For external model perspectives, run the shared script beside this skill:
 
   ```bash
-  python3 "$HOME/.agents/skills/moa/moa_runner.py" --platform codex --raw \
+  python3 "$HOME/.codex/skills/moa/moa_runner.py" --platform codex --raw \
     --coordinator-model '<actual-model-or-current>' --task-id '<task-id>' \
     -- '<question>'
   ```

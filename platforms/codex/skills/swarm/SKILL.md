@@ -25,7 +25,7 @@ Use this workflow when the user invokes `/swarm`, selects `$swarm`, or explicitl
 - Run the shared worker from the installed skill. `--model` takes the exact model ID from the route or the user's override.
 
   ```bash
-  W="$HOME/.agents/skills/swarm/agy_worker.py"
+  W="$HOME/.codex/skills/swarm/agy_worker.py"
   python3 "$W" run --repo '<git-root>' --brief '<brief-file>' \
     --model '<implementation-model>' --platform codex \
     --coordinator-model '<actual-model-or-current>' --name '<slice-name>'

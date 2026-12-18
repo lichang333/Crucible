@@ -24,7 +24,8 @@ def main():
     args = parser.parse_args(sys.argv[2:])
     repo = Path(sys.argv[1]).resolve().parent
     user_home = Path.home()
-    destinations = {"codex": user_home / ".agents/skills",
+    legacy_codex_dir = user_home / ".agents/skills"
+    destinations = {"codex": user_home / ".codex/skills",
                     "claude": user_home / ".claude/skills",
                     "gemini": user_home / ".gemini/config/skills",
                     "opencode": user_home / ".config/opencode/skills",
@@ -65,7 +66,7 @@ def main():
     legacy_claude = destinations["claude"] / "moa"
     if selected == "codex" and legacy_claude.is_symlink():
         old_target = Path(os.path.abspath(legacy_claude.parent / os.readlink(legacy_claude)))
-        if old_target == destinations["codex"] / "moa":
+        if old_target in (destinations["codex"] / "moa", legacy_codex_dir / "moa"):
             skill_links.insert(0, (repo / "platforms/claude/skills/moa", legacy_claude))
             print("migration: detach legacy Claude -> Codex shared skill link")
 
@@ -108,12 +109,17 @@ def main():
         # Resolve the old runner before replacing any links. The entry point may
         # live in another checkout or itself link to a shared implementation.
         for platform in platforms:
-            previous_runner = destinations[platform] / "moa/moa_runner.py"
-            if previous_runner.is_file():
-                candidate = previous_runner.resolve().parent / ".env"
-                if candidate.is_file():
-                    previous_env = candidate
-                    break
+            candidates = [destinations[platform] / "moa/moa_runner.py"]
+            if platform == "codex":
+                candidates.append(legacy_codex_dir / "moa/moa_runner.py")
+            for previous_runner in candidates:
+                if previous_runner.is_file():
+                    candidate = previous_runner.resolve().parent / ".env"
+                    if candidate.is_file():
+                        previous_env = candidate
+                        break
+            if previous_env is not None:
+                break
     if not env_exists and previous_env is None and not example_path.is_file():
         raise ValueError(f"missing API key example: {example_path}")
 
@@ -146,6 +152,20 @@ def main():
         else:
             shutil.copyfile(example_path, env_path)
             print("created skills/moa/.env from .env.example — fill in your keys")
+
+    if "codex" in platforms:
+        for skill in platform_skills["codex"]:
+            legacy_codex_link = legacy_codex_dir / skill
+            if legacy_codex_link.is_symlink():
+                old_target = Path(os.path.abspath(legacy_codex_link.parent / os.readlink(legacy_codex_link))).resolve()
+                if old_target in ((repo / "platforms/codex/skills" / skill).resolve(),
+                                  (repo / "skills" / skill).resolve()):
+                    saved_path = backup_path(legacy_codex_link)
+                    if args.dry_run:
+                        print(f"would remove legacy skill link {legacy_codex_link}")
+                    else:
+                        shutil.move(str(legacy_codex_link), str(saved_path))
+                        print(f"backup  {legacy_codex_link} -> {saved_path}")
 
     if "gemini" in platforms:
         legacy_gemini_swarm = destinations["gemini"] / "swarm"

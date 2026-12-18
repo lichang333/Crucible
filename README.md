@@ -114,7 +114,7 @@ Run records are stored in `skills/moa/runs/` and `skills/auto/runs/` (`runs.json
 | Platform | Installed Symlinks | Notes |
 |---|---|---|
 | **Antigravity / Gemini** (`--platform gemini` / `agy`) | `~/.gemini/config/skills/{moa,auto,swarms,orchestrator}` + `~/.gemini/config/rules/swarm-coordinator.md` | `always_on` triage rule; `/swarm` stays free for Native Swarm UI; guard hook registered in `~/.gemini/config/hooks.json` |
-| **Codex** | `~/.agents/skills/{moa,auto,swarm,orchestrator}` | Explicit `/swarm` and `/orchestrator` coding tasks prefer guarded `agy` (`config/codex.json`); parallel research uses native subagents |
+| **Codex** | `~/.codex/skills/{moa,auto,swarm,orchestrator}` | Explicit `/swarm` and `/orchestrator` coding tasks prefer guarded `agy` (`config/codex.json`); parallel research uses native subagents (installed in `~/.codex/skills/` so `~/.agents/skills/swarm` does not shadow Antigravity's built-in `/swarm`) |
 | **Claude Code** | `~/.claude/skills/{moa,auto,swarm,orchestrator}` | Independent links (replaces legacy Claude→Codex links) |
 | **Cursor** | `~/.cursor/skills/{moa,auto,swarm,orchestrator}`, `~/.cursor/agents/{swarm-coordinator,orchestrator}.md`, `~/.cursor/rules/swarm-coordinator.mdc` | `alwaysApply: true` rule; skills remain auto-invocable |
 | **OpenCode** | `~/.config/opencode/skills/{moa,auto,swarm,orchestrator}` + `~/.config/opencode/agents/{swarm,orchestrator}.md` | Set `"default_agent": "swarm"` (or `Tab` to `Orchestrator`) in `opencode.jsonc` |
