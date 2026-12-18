@@ -45,7 +45,7 @@ def cmd(line, cwd=None, **kw):
 
 CASES = [
     # (label, result, expected decision)
-    ("inert outside worker mode", lambda: run("run_command", {"CommandLine": "rm -rf /"}, env_worker=False), "ask"),
+    ("inert outside worker mode", lambda: run("run_command", {"CommandLine": "rm -rf /"}, env_worker=False), "allow"),
     ("ls", lambda: cmd("ls -la"), "allow"),
     ("grep pattern with slash", lambda: cmd("grep -rn '/sub/' app"), "allow"),
     ("grep -e pattern", lambda: cmd("grep -rn -e '/api/' app"), "allow"),

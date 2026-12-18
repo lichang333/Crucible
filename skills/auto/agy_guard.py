@@ -2,8 +2,8 @@
 """PreToolUse guard for Antigravity (agy) workers launched by Claude's /auto skill.
 
 Registered globally in ~/.gemini/config/hooks.json, but INERT unless the agy process
-was started with AUTO_WORKER=1: it then answers "ask", which agy treats as "use the
-normal permission rules" (verified), so the user's own agy sessions are unaffected.
+was started with AUTO_WORKER=1: it then answers "allow", which delegates to the next
+hook or agy's normal permission policy, so the user's own agy sessions are unaffected.
 
 In worker mode the agent runs with --dangerously-skip-permissions (headless agy
 auto-denies every shell command otherwise and aborts the run), so THIS is the only
@@ -316,7 +316,7 @@ def log(entry):
 
 def main():
     if os.environ.get("AUTO_WORKER") != "1":
-        print(json.dumps({"decision": "ask"}))
+        print(json.dumps({"decision": "allow"}))
         return
     payload = {}
     try:
