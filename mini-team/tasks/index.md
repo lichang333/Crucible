@@ -1,20 +1,20 @@
-# 十个任务
+# Ten Tasks
 
-调试组是 04、05、08，其余是留考组。
+The debug group is 04, 05, and 08; the rest are the held-out group.
 
-十题规格均已核对，手写参考实现均通过各自验收用例。
+All ten specifications have been verified, and each hand-written reference implementation passes its acceptance cases.
 
-| 编号 | 标题 | 状态 | 分组 |
+| ID | Title | Status | Group |
 | --- | --- | --- | --- |
-| 01 | 词频统计 | 手写通过 | 留考 |
-| 02 | CSV 成绩筛选 | 手写通过 | 留考 |
-| 03 | JSON 摘要生成 | 手写通过 | 留考 |
-| 04 | 文件扩展名统计 | 手写通过 | 调试 |
-| 05 | 日期区间计算 | 手写通过 | 调试 |
-| 06 | 日志级别统计 | 手写通过 | 留考 |
-| 07 | JSONL 记录去重 | 手写通过 | 留考 |
-| 08 | 库存变动汇总 | 手写通过 | 调试 |
-| 09 | 待办事项筛选 | 手写通过 | 留考 |
-| 10 | 配置文件合并 | 手写通过 | 留考 |
+| 01 | Word Frequency Counter | Hand-Verified | Held-out |
+| 02 | CSV Score Filter | Hand-Verified | Held-out |
+| 03 | JSON Summary Generator | Hand-Verified | Held-out |
+| 04 | File Extension Counter | Hand-Verified | Debug |
+| 05 | Date Range Calculator | Hand-Verified | Debug |
+| 06 | Log Level Counter | Hand-Verified | Held-out |
+| 07 | JSONL Record Deduplicator | Hand-Verified | Held-out |
+| 08 | Inventory Movement Summary | Hand-Verified | Debug |
+| 09 | Todo Item Filter | Hand-Verified | Held-out |
+| 10 | Config File Merger | Hand-Verified | Held-out |
 
-状态用这几个词：未开始、草稿、验收已定、手写通过。
+Use these status labels: `Not Started`, `Draft`, `Acceptance Locked`, `Hand-Verified`.

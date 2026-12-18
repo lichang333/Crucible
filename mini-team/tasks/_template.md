@@ -1,47 +1,47 @@
-# 任务 <编号>：<短标题>
+# Task <ID>: <Short Title>
 
-- 状态：草稿
-- 分组：待定
-- 入口：`python tool.py ...`
+- Status: Draft
+- Group: TBD
+- Entrypoint: `python tool.py ...`
 
-## 需求
+## Requirements
 
-给智能体看的中文说明。写清：
+Plain-language specification shown to the agent. State clearly:
 
-- 程序做什么
-- 命令行参数
-- 读哪些文件或标准输入，写出哪些文件或标准输出
-- 编码、排序、空输入时的行为
-- 出错时的退出码
+- What the program does
+- Command-line arguments
+- Which files or stdin it reads, and which files or stdout it writes
+- Behavior for encoding, sorting, and empty input
+- Exit codes on error
 
-不写实现步骤，不写下面的期望输出。
+Do not include implementation steps or the expected outputs below.
 
-## 验收
+## Acceptance
 
-只给评测用。每题三到五个用例：一个正常输入，一个边界，一个应当失败的输入。
+For evaluation only. Three to five cases per task: one normal input, one edge case, and one case expected to fail.
 
-### 用例 1：<名字>
+### Case 1: <Name>
 
-准备：
+Setup:
 
 ```text
-（输入文件的完整内容，或「无文件」）
+(full contents of the input file, or "no file")
 ```
 
-命令：
+Command:
 
 ```text
 python tool.py ...
 ```
 
-期望：
+Expected:
 
-- 退出码：0
-- 标准输出完全等于：
+- Exit code: 0
+- Stdout equals exactly:
 
 ```text
-（把末尾换行也写清楚。没有输出就写「空」）
+(explicitly note trailing newline; write "empty" if there is no output)
 ```
 
-- 标准错误：空
-- 其他文件：（没有就写「无」）
+- Stderr: empty
+- Other files: (write "none" if there are none)

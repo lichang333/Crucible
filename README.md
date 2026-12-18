@@ -98,6 +98,9 @@ Run `python3 skills/auto/agy_worker.py models --json` to inspect all 11 families
 2. **Tier 2 (`agy` exhausted or unsubscribed)**: `review --executor auto` fails over to ChatGPT `codex` (`gpt-6-luna-high`) and OpenCode `grok` at zero marginal API cost before reaching API fallbacks; coding falls back to host or scoped subagents.
 3. **Tier 3 (prepaid API errors/exhaustion)**: `moa_runner.py` (`--review` / `aggregate`) and `agy_worker.py review --executor api` fail over across remaining configured providers (`deepseek` → `deepseek-flash` → `glm` → `kimi` → `minimax`).
 
+> [!WARNING]
+> **Provider Terms & Account Safety:** Never use outputs from any model (including Claude) to train, fine-tune, or distill competing models. Under Anthropic's Consumer Terms, Claude Free/Pro/Max OAuth credentials are restricted to official first-party interfaces (`Claude.ai`, `Claude Desktop`, and the official `Claude Code` CLI)—routing consumer OAuth tokens through third-party proxies/harnesses or rotating multiple accounts to bypass quotas carries a high risk of account suspension; use standard commercial API keys for third-party automation. With heightened anti-distillation and anti-automation enforcement across providers, avoid high-frequency automated scraping/synthetic-data loops and unsupported-region or shared proxy IPs that can trigger automated restrictions.
+
 ## Security Sandbox, Patch Gates & Evidence Rules
 
 Delegated coding follows [shared/auto-workflow.md](shared/auto-workflow.md) through five strict gates:
