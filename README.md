@@ -1,6 +1,6 @@
 # Crucible
 
-Cross-platform multi-agent orchestration, sandboxed coding workers, and cross-family verification for **Antigravity (`agy`)**, **Codex**, **Claude Code**, **Cursor**, and **OpenCode** *(formerly MoA — `/moa`, `/auto`, `/swarm`, `/swarms`, and `/orchestrator` commands supported across hosts)*.
+Crucible (formerly MoA) provides multi-agent orchestration, sandboxed coding workers, and cross-family verification for **Antigravity (`agy`)**, **Codex**, **Claude Code**, **Cursor**, and **OpenCode**.
 
 - **One source, five hosts**: Shared runners, configs, and workflow specs live in `skills/`, `config/`, and `shared/`; `install.sh` symlinks lightweight platform entrypoints into each host.
 - **Subscription-first routing**: Prioritizes zero-marginal-API-cost subscription pools (`agy`, ChatGPT `codex`, OpenCode `grok` OAuth) with tiered model assignment and 3-tier automatic failover.
@@ -23,7 +23,7 @@ flowchart LR
 |---|---|---|
 | `/moa` | Multi-model Q&A and trade-off analysis | Collects `agy` (`Orchestrator (Neon)`), `codex`, `grok`, and configured API workers (`deepseek`/`glm`/`kimi`/`minimax`), then synthesizes in the current host session |
 | `/auto` | Delegated single-module coding | Dispatches an isolated `agy` sandbox worker (or native Claude Code CLI / Claude cloud bridge), runs cross-family review, `verify --full`, and `apply --sha` |
-| `/swarm` / `/swarms` | Parallel multi-file orchestration | Splits work into disjoint slices across sandboxed workers with cross-family verification and quota failover *(Antigravity reserves `/swarm` for its built-in Native Swarm UI and exposes `/swarms`)* |
+| [Swarm](#3-run-in-chat-or-from-the-cli) | Parallel multi-file orchestration | Splits work into disjoint slices across sandboxed workers with cross-family verification and quota failover |
 | `/orchestrator` | Pure control-plane Orchestrator Mode | Zero direct business-code edits on the host: multi-wave DAG planning, worker dispatch, cross-family review, `verify --full`, and sequential `apply --sha` across all 5 hosts (plus OpenCode `Tab -> Orchestrator` & Cursor `orchestrator` subagent) |
 
 ## Quick Start
@@ -51,8 +51,19 @@ python3 skills/moa/moa_runner.py --platform cursor --show-config
 
 ### 3. Run in chat or from the CLI
 
-- **In chat**: invoke `/moa <question>`, `/auto <module task>`, or `/swarms <multi-file goal>` (Antigravity, Cursor, and OpenCode also auto-triage prompts via installed rules/agents without typing a prefix).
-- **From CLI**:
+| Host | Swarm | Q&A | Single-module coding | Orchestrator |
+|---|---|---|---|---|
+| Codex | `$swarm` | `$moa` | `$auto` | `$orchestrator` |
+| Antigravity | `/swarms` | `/moa` | `/auto` | `/orchestrator` |
+| Claude Code, Cursor, OpenCode | `/swarm` | `/moa` | `/auto` | `/orchestrator` |
+
+If `/swarm` is missing from the Codex slash menu, type `$swa` in the chat input, select `swarm`, then add your task. The Codex CLI also offers `/skills`. [Desktop skill picker](https://learn.chatgpt.com/docs/reference/slash-commands) · [CLI skills](https://learn.chatgpt.com/docs/build-skills#how-chatgpt-and-codex-use-skills)
+
+> `$swarm Review the installer and the platform tests in parallel.`
+
+Antigravity reserves `/swarm` for its built-in Swarm Board. Antigravity, Cursor, and OpenCode can also route prompts automatically through their installed rules or agents.
+
+To call the shared runner from a shell, try these examples.
 
 ```bash
 # Zero-marginal-API-cost second opinion via Google AI Ultra (Orchestrator Neon)
@@ -117,7 +128,7 @@ Run records are stored in `skills/moa/runs/` and `skills/auto/runs/` (`runs.json
 | Platform | Installed Symlinks | Notes |
 |---|---|---|
 | **Antigravity / Gemini** (`--platform gemini` / `agy`) | `~/.gemini/config/skills/{moa,auto,swarms,orchestrator}` + `~/.gemini/config/rules/swarm-coordinator.md` | `always_on` triage rule; `/swarm` stays free for Native Swarm UI; guard hook registered in `~/.gemini/config/hooks.json` |
-| **Codex** | `~/.codex/skills/{moa,auto,swarm,orchestrator}` | Explicit `/swarm` and `/orchestrator` coding tasks prefer guarded `agy` (`config/codex.json`); parallel research uses native subagents (installed in `~/.codex/skills/` so `~/.agents/skills/swarm` does not shadow Antigravity's built-in `/swarm`) |
+| **Codex** | `~/.codex/skills/{moa,auto,swarm,orchestrator}` | `$swarm` and `$orchestrator` prefer guarded `agy` for coding (`config/codex.json`) and native subagents for parallel research. The Codex-specific install path keeps Antigravity's built-in `/swarm` available. |
 | **Claude Code** | `~/.claude/skills/{moa,auto,swarm,orchestrator}` | Independent links (replaces legacy Claude→Codex links) |
 | **Cursor** | `~/.cursor/skills/{moa,auto,swarm,orchestrator}`, `~/.cursor/agents/{swarm-coordinator,orchestrator}.md`, `~/.cursor/rules/swarm-coordinator.mdc` | `alwaysApply: true` rule; skills remain auto-invocable |
 | **OpenCode** | `~/.config/opencode/skills/{moa,auto,swarm,orchestrator}` + `~/.config/opencode/agents/{swarm,orchestrator}.md` | Set `"default_agent": "swarm"` (or `Tab` to `Orchestrator`) in `opencode.jsonc` |
