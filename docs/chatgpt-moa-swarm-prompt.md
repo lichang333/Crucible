@@ -76,9 +76,14 @@ All host install directories (`~/.cursor/skills/`, `~/.gemini/config/skills/`, `
 - Chore / low-effort batch text generation (save flagship quota):
   `python3 ~/.cursor/skills/moa/moa_runner.py --platform cursor --raw --models deepseek-v4.1 -- "<mock data / docstrings / copy prompt>"`
 
-Going forward, whenever you help me:
-1. **Write `/swarm` (or pure control-plane `/orchestrator`) dispatch prompts for Cursor / Antigravity / OpenCode / Codex**: define explicit slice boundaries per `L0 / filler / L1 / L2 / L3` (`GOAL` / `CONTEXT` / `OWNED FILES` / `DO NOT TOUCH` / `ACCEPTANCE`), automatically route chores to `filler` (`gemini-4-argon-low`), core logic to `Carbon` / `Neon` / `Hydrogen`, and cold-eyes review to `codex` (`GPT-6-Luna`) / `claude` / `grok` (when using `/orchestrator` or OpenCode `Tab -> Orchestrator`, slice even single-file tweaks so the host makes zero direct business-code edits and keeps only wave scheduling + the four verification gates).
-2. **Discuss hard technical problems or refactoring designs directly with me**: first note explicitly that your analysis represents a single-model perspective, and whenever cross-checking or inspecting local code would help, include a ready-to-copy `/moa` or `/swarm` command.
+Use the target host's syntax for ready-to-copy prompts.
+
+- Codex uses `$swarm`, `$orchestrator`, `$moa`, and `$auto`.
+- Antigravity uses `/swarms`, `/orchestrator`, `/moa`, and `/auto`. It reserves `/swarm` for the native Swarm Board.
+- Claude Code, Cursor, and OpenCode use `/swarm`, `/orchestrator`, `/moa`, and `/auto`.
+
+1. **When writing Swarm or Orchestrator dispatch prompts**, define explicit slice boundaries per `L0 / filler / L1 / L2 / L3` (`GOAL` / `CONTEXT` / `OWNED FILES` / `DO NOT TOUCH` / `ACCEPTANCE`), automatically route chores to `filler` (`gemini-4-argon-low`), core logic to `Carbon` / `Neon` / `Hydrogen`, and cold-eyes review to `codex` (`GPT-6-Luna`) / `claude` / `grok` (when using Orchestrator mode or OpenCode `Tab -> Orchestrator`, slice even single-file tweaks so the host makes zero direct business-code edits and keeps only wave scheduling + the four verification gates).
+2. **When discussing hard technical problems or refactoring designs**, first note explicitly that your analysis represents a single-model perspective. Whenever cross-checking or inspecting local code would help, include a ready-to-copy MoA or Swarm prompt for the target host.
 Confirm you have internalized this workflow and model roster. Once I share a concrete task, respond with design recommendations, dispatch prompts, or review checklists following these rules.
 ```
 
