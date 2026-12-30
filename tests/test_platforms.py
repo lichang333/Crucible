@@ -9,6 +9,27 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PlatformPackages(unittest.TestCase):
+    def test_codex_pr_delivery_package(self):
+        entry = ROOT / "platforms/codex/skills/pr-delivery"
+        frontmatter = (entry / "SKILL.md").read_text().split("---\n", 2)[1]
+        self.assertIn("name: pr-delivery", frontmatter)
+        self.assertIn("description:", frontmatter)
+        for name, path in {
+            "workflow.md": "shared/pr-delivery-workflow.md",
+            "routing.json": "config/codex.json",
+            "headless.json": "config/headless.json",
+            "review_pr.py": "skills/pr-delivery/review_pr.py",
+        }.items():
+            self.assertTrue((entry / name).is_symlink(), name)
+            self.assertEqual((entry / name).resolve(strict=True), ROOT / path)
+        route = json.loads((entry / "routing.json").read_text())["pr_delivery"]
+        self.assertEqual(route["implementer"], "current")
+        self.assertEqual(route["reviewer"]["executor"], "agy")
+        catalog = json.loads((entry / "headless.json").read_text())["agy_catalog"]
+        self.assertIn(route["reviewer"]["model"], {m for family in catalog for m in family["models"]})
+        subprocess.run([sys.executable, str(entry / "review_pr.py"), "--help"],
+                       text=True, capture_output=True, check=True)
+
     def test_entrypoints_link_to_complete_shared_runtime(self):
         files = {
             "moa": ("moa_runner.py", "test_runner.py", "evidence_review.py", "test_evidence_review.py"),

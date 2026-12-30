@@ -8,6 +8,10 @@
     "implementer": "gpt-6.2-sol",
     "explorer": "gpt-6-luna"
   },
+  "pr_delivery": {
+    "implementer": "current",
+    "reviewer": {"executor": "agy", "model": "gemini-4-neon-high"}
+  },
   "swarm": {
     "implementer": {"executor": "agy", "model": "gemini-pro-orchestrator-neon"},
     "secondary_implementer": "claude-sonnet-5-5-high",
