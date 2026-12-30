@@ -9,6 +9,11 @@ Crucible (formerly MoA) provides multi-agent orchestration, sandboxed coding wor
 
 ```mermaid
 flowchart LR
+  Codex["Codex + native subagents"] --> Delivery["$pr-delivery"]
+  Delivery --> PR["Implement, test and self-review"]
+  PR --> Neon["Independent PR review via agy"]
+  Neon -->|Fix and retest| PR
+  Neon -->|Current revision clear| Checks["CI, approvals and authorized merge"]
   Hosts["Hosts (Antigravity / Codex / Claude / Cursor / OpenCode)"] --> Workflows["Workflows (/moa, /auto, /swarm, /swarms, /orchestrator)"]
   Workflows --> MoA["moa_runner.py (Q&A & Cross-Review)"]
   Workflows --> Worker["agy_worker.py (Worktree + agy_guard + sandbox-exec)"]
@@ -21,6 +26,7 @@ flowchart LR
 
 | Workflow | Purpose | How it runs |
 |---|---|---|
+| [`$pr-delivery`](shared/pr-delivery-workflow.md) | Codex-led delivery of a new or existing PR | Codex implements and verifies. Gemini Neon High reviews the full committed diff via `agy` and checks the final revision after fixes. |
 | `/moa` | Multi-model Q&A and trade-off analysis | Collects `agy` (`Orchestrator (Neon)`), `codex`, `grok`, and configured API workers (`deepseek`/`glm`/`kimi`/`minimax`), then synthesizes in the current host session |
 | `/auto` | Delegated single-module coding | Dispatches an isolated `agy` sandbox worker (or native Claude Code CLI / Claude cloud bridge), runs cross-family review, `verify --full`, and `apply --sha` |
 | [Swarm](#3-run-in-chat-or-from-the-cli) | Parallel multi-file orchestration | Splits work into disjoint slices across sandboxed workers with cross-family verification and quota failover |
@@ -60,6 +66,19 @@ python3 skills/moa/moa_runner.py --platform cursor --show-config
 If `/swarm` is missing from the Codex slash menu, type `$swa` in the chat input, select `swarm`, then add your task. The Codex CLI also offers `/skills`. [Desktop skill picker](https://learn.chatgpt.com/docs/reference/slash-commands) · [CLI skills](https://learn.chatgpt.com/docs/build-skills#how-chatgpt-and-codex-use-skills)
 
 > `$swarm Review the installer and the platform tests in parallel.`
+
+For Codex-led changes with independent PR review, install the Codex entrypoints
+and use [`$pr-delivery`](platforms/codex/skills/pr-delivery/SKILL.md) in Codex.
+
+> `$pr-delivery Fix the CSV export and open a PR. Address the independent review and leave the PR ready for my merge.`
+
+Codex can assign independent tasks to native subagents. The configured `agy`
+reviewer reads the full PR diff in plan mode. Each revision gets a fresh review.
+This route has no automatic model fallback. It needs Git, Python 3, signed-in
+`agy` and access to the PR. The [review helper](skills/pr-delivery/review_pr.py)
+previews locally by default. Only `--review` sends the brief and patch to `agy`.
+Codex checks repository approvals and delivery permissions separately, including
+any deployment triggered by merging.
 
 Antigravity reserves `/swarm` for its built-in Swarm Board. Antigravity, Cursor, and OpenCode can also route prompts automatically through their installed rules or agents.
 
@@ -128,7 +147,7 @@ Run records are stored in `skills/moa/runs/` and `skills/auto/runs/` (`runs.json
 | Platform | Installed Symlinks | Notes |
 |---|---|---|
 | **Antigravity / Gemini** (`--platform gemini` / `agy`) | `~/.gemini/config/skills/{moa,auto,swarms,orchestrator}` + `~/.gemini/config/rules/swarm-coordinator.md` | `always_on` triage rule; `/swarm` stays free for Native Swarm UI; guard hook registered in `~/.gemini/config/hooks.json` |
-| **Codex** | `~/.codex/skills/{moa,auto,swarm,orchestrator}` | `$swarm` and `$orchestrator` prefer guarded `agy` for coding (`config/codex.json`) and native subagents for parallel research. The Codex-specific install path keeps Antigravity's built-in `/swarm` available. |
+| **Codex** | `~/.codex/skills/{moa,auto,swarm,orchestrator,pr-delivery}` | `$pr-delivery` keeps implementation in Codex and assigns independent review to `agy`. `$swarm` and `$orchestrator` prefer guarded `agy` for coding and native subagents for parallel research. |
 | **Claude Code** | `~/.claude/skills/{moa,auto,swarm,orchestrator}` | Independent links (replaces legacy Claude→Codex links) |
 | **Cursor** | `~/.cursor/skills/{moa,auto,swarm,orchestrator}`, `~/.cursor/agents/{swarm-coordinator,orchestrator}.md`, `~/.cursor/rules/swarm-coordinator.mdc` | `alwaysApply: true` rule; skills remain auto-invocable |
 | **OpenCode** | `~/.config/opencode/skills/{moa,auto,swarm,orchestrator}` + `~/.config/opencode/agents/{swarm,orchestrator}.md` | Set `"default_agent": "swarm"` (or `Tab` to `Orchestrator`) in `opencode.jsonc` |
@@ -153,7 +172,7 @@ Run records are stored in `skills/moa/runs/` and `skills/auto/runs/` (`runs.json
 
 ```text
 AGENTS.md / CLAUDE.md / GEMINI.md   platform-specific project entrypoints
-platforms/codex/skills/             Codex moa, auto, swarm, and orchestrator skill entrypoints
+platforms/codex/skills/             Codex moa, auto, swarm, orchestrator and pr-delivery skill entrypoints
 platforms/claude/skills/            Claude moa, auto, swarm, and orchestrator skill entrypoints
 platforms/gemini/                   Antigravity / Gemini skills (`moa`, `auto`, `swarms`, `orchestrator`) & `always_on` rule (aliased by `platforms/agy/`)
 platforms/opencode/                 OpenCode skills (`moa`, `auto`, `swarm`, `orchestrator`) & primary agents (`swarm`, `orchestrator`)
@@ -162,6 +181,7 @@ shared/                             common project, evidence, sandbox, and bridg
 config/                             provider/model catalog (`headless.json`) and per-host profiles
 docs/                               supplementary guides and prompt templates (`chatgpt-moa-swarm-prompt.md`, `magpie-routing-groups.md`)
 skills/moa/                         shared MoA runner, evidence cross-review, and offline tests
+skills/pr-delivery/                 committed PR diff review and offline CLI tests
 skills/auto/                        agy/Claude executors, guard, sandbox profile, recovery, and offline tests
 tests/                              installer and platform package verification suites
 ```
@@ -173,6 +193,7 @@ Edit sources in `skills/`, `shared/`, or `config/`; platform folders contain sym
 ```bash
 python3 skills/moa/test_runner.py
 python3 skills/moa/test_evidence_review.py
+python3 skills/pr-delivery/test_review_pr.py
 python3 skills/auto/test_guard.py
 python3 skills/auto/test_worker.py
 python3 skills/auto/test_cloud.py

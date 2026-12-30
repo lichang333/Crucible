@@ -13,6 +13,12 @@ REPO = Path(__file__).resolve().parents[1]
 HOOK_KEY = "claude-auto-worker-guard"
 
 
+def expected_skills(platform):
+    swarm = "swarms" if platform == "gemini" else "swarm"
+    common = ("moa", "auto", swarm, "orchestrator")
+    return common + ("pr-delivery",) if platform == "codex" else common
+
+
 class InstallTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="moa-install-test-")
@@ -31,8 +37,7 @@ class InstallTests(unittest.TestCase):
         self.write("skills/moa/.env.example", "EXAMPLE_API_KEY=\n")
         self.write("skills/auto/agy_guard.py", "#!/usr/bin/env python3\n")
         for platform in ("codex", "claude", "gemini", "opencode", "cursor"):
-            skills = ("moa", "auto", "swarms", "orchestrator") if platform == "gemini" else ("moa", "auto", "swarm", "orchestrator")
-            for skill in skills:
+            for skill in expected_skills(platform):
                 self.write(f"platforms/{platform}/skills/{skill}/SKILL.md",
                            f"{platform}: {skill}\n")
         self.write("platforms/gemini/rules/swarm-coordinator.md",
@@ -95,8 +100,9 @@ class InstallTests(unittest.TestCase):
                      else ".config/opencode" if platform == "opencode"
                      else ".cursor" if platform == "cursor"
                      else ".gemini/config")
-        skills = ("moa", "auto", "swarms", "orchestrator") if platform == "gemini" else ("moa", "auto", "swarm", "orchestrator")
-        for skill in skills:
+        if platform != "codex":
+            self.assertFalse(os.path.lexists(self.user_home / directory / "skills/pr-delivery"))
+        for skill in expected_skills(platform):
             path = self.user_home / directory / "skills" / skill
             self.assertTrue(path.is_symlink())
             self.assertEqual(os.readlink(path), str(self.repo / "platforms" / platform /
@@ -164,6 +170,33 @@ class InstallTests(unittest.TestCase):
         self.assertFalse((self.user_home / ".config/opencode/agents").exists())
         self.assertFalse((self.user_home / ".cursor").exists())
         self.assertIn(HOOK_KEY, self.hooks())
+
+    def test_pr_delivery_preview_preserves_custom_links_and_install_backs_up_conflict(self):
+        custom = self.write("custom/pr-delivery/SKILL.md", "custom delivery", home=True)
+        legacy = self.link(".agents/skills/pr-delivery", custom.parent)
+        current = self.link(".codex/skills/pr-delivery", custom.parent)
+        target = self.repo / "platforms/codex/skills/pr-delivery"
+        before = self.snapshot()
+        result = self.invoke("--platform", "codex", "--dry-run")
+        self.assertIn(f"would link {current} -> {target}", result.stdout)
+        self.assertEqual(before, self.snapshot())
+
+        self.invoke("--platform", "codex")
+        self.assertEqual(current.readlink(), target)
+        self.assertEqual(legacy.readlink(), custom.parent)
+        saved = {path.name: path for path in self.backups()}
+        self.assertEqual(saved[".codex_skills_pr-delivery"].readlink(), custom.parent)
+        self.assertEqual(custom.read_text(), "custom delivery")
+
+    def test_missing_pr_delivery_fails_codex_preflight_only(self):
+        missing = self.repo / "platforms/codex/skills/pr-delivery/SKILL.md"
+        missing.unlink()
+        before = self.snapshot()
+        result = self.invoke("--platform", "codex", success=False)
+        self.assertIn(str(missing), result.stderr)
+        self.assertEqual(before, self.snapshot())
+        self.invoke("--platform", "claude")
+        self.assert_installed("claude")
 
     def test_claude_only_does_not_install_others(self):
         self.invoke("--platform", "claude")

@@ -30,7 +30,7 @@ def main():
                     "gemini": user_home / ".gemini/config/skills",
                     "opencode": user_home / ".config/opencode/skills",
                     "cursor": user_home / ".cursor/skills"}
-    platform_skills = {"codex": ("moa", "auto", "swarm", "orchestrator"),
+    platform_skills = {"codex": ("moa", "auto", "swarm", "orchestrator", "pr-delivery"),
                        "claude": ("moa", "auto", "swarm", "orchestrator"),
                        "gemini": ("moa", "auto", "swarms", "orchestrator"),
                        "opencode": ("moa", "auto", "swarm", "orchestrator"),
