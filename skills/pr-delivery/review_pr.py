@@ -47,17 +47,19 @@ def committed_diff(base, head):
 
 
 def parse_review(output, model, head):
-    events = [json.loads(line) for line in output.splitlines() if line.strip()]
+    events = [json.loads(line) for line in output.split("\n") if line.strip()]
     if not events or not all(isinstance(event, dict) for event in events):
         raise ValueError("Missing review events")
     start, end = events[0], events[-1]
     init = start.get("init")
     if (start.get("event") != "init" or not isinstance(init, dict)
-            or init.get("model") != model or init.get("permission_mode") != "request-review"):
+            or init.get("model") != model or init.get("permission_mode") != "request-review"
+            or init.get("expanded_commands", []) not in ([], [{"name": "plan", "type": "system"}])):
         raise ValueError("Unverified agy reviewer model or plan mode")
     for event in events[1:-1]:
         update = event.get("step_update")
         if (event.get("event") != "step_update" or not isinstance(update, dict)
+                or update.get("conversation_id") != start.get("conversation_id")
                 or update.get("step_type") not in {"user_input", "system_message", "agent_response"}):
             raise ValueError("Unexpected review activity")
     result = end.get("result")
@@ -69,7 +71,7 @@ def parse_review(output, model, head):
     lines = response.strip().splitlines() if isinstance(response, str) else []
     if (len(lines) < 3 or lines[0] != f"HEAD {head}"
             or lines[1] not in {"VERDICT CLEAR", "VERDICT CHANGES_REQUESTED", "VERDICT INCOMPLETE"}
-            or any(line.startswith(("HEAD ", "VERDICT ")) for line in lines[2:])):
+            or any(line.lstrip().startswith(("HEAD ", "VERDICT ")) for line in lines[2:])):
         raise ValueError("Review lacks an unambiguous verdict for the requested head")
     return {"model": init["model"], "conversation_id": start["conversation_id"],
             "verdict": lines[1].split()[1], "response": response.strip()}
@@ -100,13 +102,18 @@ def review(model, head, prompt):
         "PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "TERM", "TMPDIR", "DBUS_SESSION_BUS_ADDRESS"
     ) if key in os.environ}
     # Use an empty working directory and send the patch over stdin, outside the argument list.
+    message = {"event": "user", "message": {"content": prompt}}
     with tempfile.TemporaryDirectory(prefix="crucible-review-") as work:
         proc = subprocess.run(
-            [executable, "--model", model, "--mode", "plan", "--disable-slash-commands",
-             "--output-format", "stream-json", "--print-timeout", f"{TIMEOUT}s", "--print"],
-            input=prompt, encoding="utf-8", capture_output=True, cwd=work, env=env,
+            [executable, "--model", model, "--mode", "plan",
+             "--input-format", "stream-json", "--output-format", "stream-json",
+             "--print-timeout", f"{TIMEOUT}s"],
+            input=json.dumps(message, ensure_ascii=False) + "\n", encoding="utf-8",
+            capture_output=True, cwd=work, env=env,
             timeout=TIMEOUT + 15, check=True,
         )
+    if "--mode plan has no effect" in proc.stderr:
+        raise ValueError("agy ignored plan mode")
     return parse_review(proc.stdout, model, head)
 
 

@@ -94,9 +94,15 @@ sys.exit({code})
         for key, value in dict(base=self.base, head=self.head, model=MODEL,
                                verdict="CLEAR", response=self.answer).items():
             self.assertEqual(review[key], value)
-        args, prompt = json.loads(self.calls.read_text())
-        self.assertEqual(local.stdout, prompt)
-        self.assertIn("--disable-slash-commands", args)
+        args, payload = json.loads(self.calls.read_text())
+        self.assertNotIn("--print", args)
+        self.assertEqual(args[args.index("--input-format") + 1], "stream-json")
+        self.assertEqual(len(payload.split("\n")), 2)
+        self.assertTrue(payload.endswith("\n"))
+        message = json.loads(payload)
+        self.assertEqual(message, {"event": "user", "message": {"content": local.stdout}})
+        prompt = message["message"]["content"]
+        self.assertNotIn("--disable-slash-commands", args, "agy ignores --mode plan with this flag")
         for option, value in [("--mode", "plan"), ("--model", MODEL), ("--output-format", "stream-json")]:
             self.assertEqual(args[args.index(option) + 1], value)
         for text in (self.base, self.head, "check both changes", "-original", "+first change", "+second change"):
@@ -119,6 +125,8 @@ sys.exit({code})
             "missing model": {"initial": [dict(self.init, init={"permission_mode": "request-review"})]},
             "model mismatch": {"initial": [dict(self.init, init=dict(self.init["init"], model="other"))]},
             "wrong mode": {"initial": [dict(self.init, init=dict(self.init["init"], permission_mode="auto"))]},
+            "unexpected command": {"initial": [dict(self.init, init=dict(
+                self.init["init"], expanded_commands=[{"name": "other", "type": "skill"}]))]},
             "tool activity": {"steps": ("user_input", "run_command", "agent_response")},
             "wrong session": {"result": {"conversation_id": "other"}},
             "failed status": {"result": {"status": "FAILED"}},
